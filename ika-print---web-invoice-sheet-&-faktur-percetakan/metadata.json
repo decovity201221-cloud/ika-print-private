@@ -1,0 +1,6 @@
+{
+  "name": "Ika Print - Web Invoice Sheet & Faktur Percetakan",
+  "description": "Aplikasi faktur dan invoice sheet digital printing Ika Print dengan kalkulator cetak indoor fixed roll, screenshot visual faktur untuk WhatsApp, dan database bahan & harga.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
