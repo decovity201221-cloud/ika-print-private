@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import { Invoice } from '../types/invoice';
 import { formatRupiah, detectFixedStandingBannerSize } from '../data/priceCatalog';
-import { IkaPrintLogo } from './IkaPrintLogo';
 import {
   copyInvoiceScreenshotToClipboard,
   downloadScreenshotFile,
@@ -92,7 +91,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
     setPanOffset({ x: 0, y: 0 });
   }, [sheetNaturalWidth]);
 
-  // Fit Full Page calculation (default for fixed preview canvas so whole sheet is visible)
+  // Fit Full Page calculation
   const handleFitPage = useCallback(() => {
     if (!containerRef.current) return;
     const cWidth = Math.max(200, containerRef.current.clientWidth - 32);
@@ -133,26 +132,22 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
     return () => observer.disconnect();
   }, [isExpanded, sheetNaturalWidth, handleFitPage]);
 
-  // Smooth Wheel / Trackpad Pinch Zoom (blocks vertical swipe/scroll on canvas)
+  // Smooth Wheel / Trackpad Pinch Zoom
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
     const handleWheel = (e: WheelEvent) => {
-      // Prevent vertical/horizontal scrolling on the fixed preview canvas
       e.preventDefault();
       e.stopPropagation();
 
-      // Smooth zoom factor based on wheel delta
       const sensitivity = e.ctrlKey || e.metaKey ? 0.0045 : 0.0018;
       const delta = -e.deltaY * sensitivity;
       setZoom((prevZoom) => {
-        const nextZoom = clampZoom(prevZoom * (1 + delta));
-        return nextZoom;
+        return clampZoom(prevZoom * (1 + delta));
       });
     };
 
-    // Prevent touch swipe up & down on fixed canvas
     const handleTouchMove = (e: TouchEvent) => {
       if (e.touches.length === 1) {
         e.preventDefault();
@@ -167,7 +162,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
     };
   }, []);
 
-  // Global Keyboard Shortcuts for Smooth Zoom In / Out / Reset
+  // Global Keyboard Shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -178,7 +173,6 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
           target.tagName === 'SELECT' ||
           target.isContentEditable);
 
-      // Ctrl/Cmd + (+ / = / - / 0) works anywhere
       if (e.ctrlKey || e.metaKey) {
         if (e.key === '=' || e.key === '+') {
           e.preventDefault();
@@ -203,7 +197,6 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
         }
       }
 
-      // Single-key shortcuts when not typing in an input field
       if (!isInputFocused && !e.ctrlKey && !e.metaKey && !e.altKey) {
         if (e.key === '+' || e.key === '=') {
           e.preventDefault();
@@ -238,7 +231,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
     }
   };
 
-  // Optional click-and-drag pan when zoomed in (without allowing vertical scrollbar swipe)
+  // Click-and-drag pan
   const handleMouseDownCanvas = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
     setIsPanning(true);
@@ -432,7 +425,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
             )}
           </div>
 
-          {/* Button Horizontal dan Vertikal untuk Mengubah Orientasi Kertas Lembar Faktur */}
+          {/* Button Horizontal dan Vertikal */}
           <div className="flex items-center bg-neutral-800 rounded-lg border border-neutral-700 p-0.5 text-neutral-300">
             <button
               type="button"
@@ -543,7 +536,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
         </div>
       </div>
 
-      {/* FIXED NON-SCROLLABLE CANVAS VIEWPORT (NO SWIPE UP & DOWN, SMOOTH ZOOM & PAN) */}
+      {/* FIXED NON-SCROLLABLE CANVAS VIEWPORT */}
       <div
         ref={containerRef}
         onMouseDown={handleMouseDownCanvas}
@@ -552,7 +545,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
           isPanning ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
-        {/* CENTERED TRANSFORM STAGE WITH SMOOTH ZOOM & PAN */}
+        {/* CENTERED TRANSFORM STAGE */}
         <div
           style={{
             width: `${sheetNaturalWidth}px`,
@@ -566,7 +559,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
           }}
           className="shrink-0 shadow-2xl rounded-sm pointer-events-auto"
         >
-          {/* THE PHYSICAL INVOICE SHEET ELEMENT (1:1 UN-SCALED INTERNALLY FOR CRISP SCREENSHOT) */}
+          {/* THE PHYSICAL INVOICE SHEET */}
           <div
             id="print-invoice-sheet"
             ref={sheetRef}
@@ -584,17 +577,17 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
             <div>
               {/* HEADER SECTION - IKA PRINT OFFICIAL BRANDING */}
               <div className="flex items-start justify-between pb-5 mb-5 border-b-2 border-neutral-800 gap-4">
-                {/* Brand / Logo */}
+                {/* Logo berwarna khusus canvas invoice */}
                 <div className="space-y-1">
-                  <IkaPrintLogo
-                    className="h-12 w-auto"
-                    showTagline={true}
-                    variant="light"
-                    taglineClassName="text-[10.5px] font-black text-neutral-900 tracking-wider"
+                  <img
+                    src="/LOGO%20IKA%20PRINT-05.png"
+                    alt="Ika Print"
+                    className="h-12 w-auto max-w-[220px] object-contain object-left"
+                    loading="eager"
                   />
                 </div>
 
-                {/* Invoice Title & Meta: FAKTUR PENJUALAN with Date */}
+                {/* Invoice Title & Meta */}
                 <div className="text-right space-y-1 shrink-0">
                   <div className="inline-block bg-neutral-950 text-white px-4 py-1.5 rounded-md font-black text-base tracking-wider uppercase">
                     FAKTUR PENJUALAN
@@ -955,7 +948,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                     </div>
                   </div>
 
-                  {/* Catatan Tambahan untuk Pelanggan (Font Bold) */}
+                  {/* Catatan Tambahan untuk Pelanggan */}
                   {invoice.notes && (
                     <div
                       className={`rounded-xl bg-amber-50/80 border border-amber-300/80 shadow-2xs ${
@@ -1027,7 +1020,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
               </div>
             </div>
 
-            {/* FOOTER SECTION: TERMS & PRINT TIMESTAMP */}
+            {/* FOOTER SECTION */}
             <div
               className={`border-t border-neutral-200 ${
                 isUltraCompact ? 'pt-3 mt-3' : isCompact ? 'pt-4 mt-4' : 'pt-5 mt-5'
@@ -1045,7 +1038,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
           </div>
         </div>
 
-        {/* FLOATING SHORTCUT BAR AT BOTTOM OF FIXED CANVAS */}
+        {/* FLOATING SHORTCUT BAR */}
         <div
           className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none z-20 gap-2"
           onClick={(e) => e.stopPropagation()}
