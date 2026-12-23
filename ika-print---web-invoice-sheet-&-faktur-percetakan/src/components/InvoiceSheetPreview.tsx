@@ -65,35 +65,38 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
   const [copiedText, setCopiedText] = useState<boolean>(false);
   const [showShortcutHint, setShowShortcutHint] = useState<boolean>(false);
 
-  // Clamp zoom helper
   const clampZoom = (val: number) => Math.min(2.0, Math.max(0.2, Math.round(val * 1000) / 1000));
 
-  // Dynamic height tracker for physical sheet
   useEffect(() => {
     if (!sheetRef.current) return;
+
     const updateHeight = () => {
       if (sheetRef.current) {
         setSheetHeight(sheetRef.current.offsetHeight || sheetMinHeight);
       }
     };
+
     updateHeight();
+
     const observer = new ResizeObserver(updateHeight);
     observer.observe(sheetRef.current);
+
     return () => observer.disconnect();
   }, [invoice, currentOrientation, sheetMinHeight]);
 
-  // Fit Width calculation
   const handleFitWidth = useCallback(() => {
     if (!containerRef.current) return;
+
     const cWidth = Math.max(200, containerRef.current.clientWidth - 32);
     const fitZoom = clampZoom(cWidth / sheetNaturalWidth);
+
     setZoom(fitZoom);
     setPanOffset({ x: 0, y: 0 });
   }, [sheetNaturalWidth]);
 
-  // Fit Full Page calculation
   const handleFitPage = useCallback(() => {
     if (!containerRef.current) return;
+
     const cWidth = Math.max(200, containerRef.current.clientWidth - 32);
     const cHeight = Math.max(200, containerRef.current.clientHeight - 32);
     const sheetW = sheetNaturalWidth;
@@ -101,6 +104,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
     const scaleW = cWidth / sheetW;
     const scaleH = cHeight / sheetH;
     const fitZoom = clampZoom(Math.min(scaleW, scaleH));
+
     setZoom(fitZoom);
     setPanOffset({ x: 0, y: 0 });
   }, [sheetNaturalWidth, sheetHeight, sheetMinHeight]);
@@ -109,30 +113,35 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
     if (onChangeOrientation) {
       onChangeOrientation(newOrientation);
     }
+
     setInternalOrientation(newOrientation);
     setPanOffset({ x: 0, y: 0 });
   };
 
-  // Auto-fit entire page whenever container resizes or orientation changes
   useEffect(() => {
     if (!containerRef.current) return;
+
     const timer = setTimeout(() => {
       handleFitPage();
     }, 50);
+
     return () => clearTimeout(timer);
   }, [currentOrientation, isExpanded, handleFitPage]);
 
   useEffect(() => {
     if (!containerRef.current) return;
+
     handleFitPage();
+
     const observer = new ResizeObserver(() => {
       handleFitPage();
     });
+
     observer.observe(containerRef.current);
+
     return () => observer.disconnect();
   }, [isExpanded, sheetNaturalWidth, handleFitPage]);
 
-  // Smooth Wheel / Trackpad Pinch Zoom
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -143,9 +152,8 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
 
       const sensitivity = e.ctrlKey || e.metaKey ? 0.0045 : 0.0018;
       const delta = -e.deltaY * sensitivity;
-      setZoom((prevZoom) => {
-        return clampZoom(prevZoom * (1 + delta));
-      });
+
+      setZoom((prevZoom) => clampZoom(prevZoom * (1 + delta)));
     };
 
     const handleTouchMove = (e: TouchEvent) => {
@@ -156,16 +164,17 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
 
     el.addEventListener('wheel', handleWheel, { passive: false });
     el.addEventListener('touchmove', handleTouchMove, { passive: false });
+
     return () => {
       el.removeEventListener('wheel', handleWheel);
       el.removeEventListener('touchmove', handleTouchMove);
     };
   }, []);
 
-  // Global Keyboard Shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
+
       const isInputFocused =
         target &&
         (target.tagName === 'INPUT' ||
@@ -179,16 +188,19 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
           setZoom((z) => clampZoom(z + 0.1));
           return;
         }
+
         if (e.key === '-') {
           e.preventDefault();
           setZoom((z) => clampZoom(z - 0.1));
           return;
         }
+
         if (e.key === '0') {
           e.preventDefault();
           handleFitPage();
           return;
         }
+
         if (e.key === '1') {
           e.preventDefault();
           setZoom(1.0);
@@ -218,10 +230,10 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
     };
 
     window.addEventListener('keydown', handleKeyDown);
+
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleFitPage, handleFitWidth]);
 
-  // Double-click canvas to toggle between Fit Page and 100%
   const handleDoubleClickCanvas = () => {
     if (Math.abs(zoom - 1.0) < 0.08) {
       handleFitPage();
@@ -231,10 +243,11 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
     }
   };
 
-  // Click-and-drag pan
   const handleMouseDownCanvas = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
+
     setIsPanning(true);
+
     panStartRef.current = {
       x: e.clientX,
       y: e.clientY,
@@ -245,6 +258,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
     const handleMouseMove = (moveEvent: MouseEvent) => {
       const dx = moveEvent.clientX - panStartRef.current.x;
       const dy = moveEvent.clientY - panStartRef.current.y;
+
       setPanOffset({
         x: panStartRef.current.originX + dx,
         y: panStartRef.current.originY + dy,
@@ -263,9 +277,12 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
 
   const handleCopyScreenshot = async () => {
     if (!sheetRef.current) return;
+
     setIsCapturing(true);
+
     try {
       const res = await copyInvoiceScreenshotToClipboard(sheetRef.current);
+
       if (res.success) {
         setCopiedScreenshot(true);
         setTimeout(() => setCopiedScreenshot(false), 3000);
@@ -274,6 +291,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
           res.blob || res.dataUrl!,
           `Faktur_Ika_Print_${invoice.date}.png`
         );
+
         setCopiedScreenshot(true);
         setTimeout(() => setCopiedScreenshot(false), 3000);
       }
@@ -286,12 +304,15 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
 
   const handleDownloadPng = async () => {
     if (!sheetRef.current) return;
+
     setIsCapturing(true);
+
     try {
       const success = await downloadInvoicePng(
         sheetRef.current,
         `Faktur_Ika_Print_${invoice.date}.png`
       );
+
       if (success) {
         setCopiedScreenshot(true);
         setTimeout(() => setCopiedScreenshot(false), 2500);
@@ -305,6 +326,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
 
   const handleCopyWhatsAppText = () => {
     const text = generateWhatsAppInvoiceText(invoice);
+
     if (navigator.clipboard) {
       navigator.clipboard.writeText(text);
       setCopiedText(true);
@@ -346,9 +368,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
           </span>
         </div>
 
-        {/* Action Buttons */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          {/* Smooth Zoom Controls + Slider */}
           <div className="flex items-center bg-neutral-800 rounded-lg border border-neutral-700 p-0.5 text-neutral-300 gap-0.5">
             <button
               type="button"
@@ -425,7 +445,6 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
             )}
           </div>
 
-          {/* Button Horizontal dan Vertikal */}
           <div className="flex items-center bg-neutral-800 rounded-lg border border-neutral-700 p-0.5 text-neutral-300">
             <button
               type="button"
@@ -440,6 +459,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
               <RectangleVertical className="w-3.5 h-3.5" />
               <span>Vertikal</span>
             </button>
+
             <button
               type="button"
               onClick={() => handleToggleOrientation('horizontal')}
@@ -470,7 +490,6 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
             </button>
           )}
 
-          {/* Copy Screenshot PNG button */}
           <button
             type="button"
             onClick={handleCopyScreenshot}
@@ -500,7 +519,6 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
             )}
           </button>
 
-          {/* Download PNG file */}
           <button
             type="button"
             onClick={handleDownloadPng}
@@ -512,18 +530,20 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
             <span className="hidden sm:inline">PNG</span>
           </button>
 
-          {/* Salin Teks WA */}
           <button
             type="button"
             onClick={handleCopyWhatsAppText}
             className="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 hover:text-white border border-neutral-700 text-xs font-semibold cursor-pointer transition-colors"
             title="Salin ringkasan pesanan format teks chat WhatsApp"
           >
-            {copiedText ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Share2 className="w-3.5 h-3.5" />}
+            {copiedText ? (
+              <Check className="w-3.5 h-3.5 text-emerald-400" />
+            ) : (
+              <Share2 className="w-3.5 h-3.5" />
+            )}
             <span className="hidden sm:inline">{copiedText ? 'Tersalin!' : 'WA'}</span>
           </button>
 
-          {/* Print PDF */}
           <button
             type="button"
             onClick={handlePrint}
@@ -545,7 +565,6 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
           isPanning ? 'cursor-grabbing' : 'cursor-grab'
         }`}
       >
-        {/* CENTERED TRANSFORM STAGE */}
         <div
           style={{
             width: `${sheetNaturalWidth}px`,
@@ -559,7 +578,6 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
           }}
           className="shrink-0 shadow-2xl rounded-sm pointer-events-auto"
         >
-          {/* THE PHYSICAL INVOICE SHEET */}
           <div
             id="print-invoice-sheet"
             ref={sheetRef}
@@ -571,13 +589,11 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
             }}
             className="bg-white text-neutral-900 p-8 sm:p-10 border border-neutral-300 relative flex flex-col justify-between select-text font-sans overflow-hidden"
           >
-            {/* Top decorative stripe */}
             <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-red-600 via-rose-600 to-amber-500" />
 
             <div>
-              {/* HEADER SECTION - IKA PRINT OFFICIAL BRANDING */}
+              {/* HEADER SECTION - LOGO BERWARNA KHUSUS CANVAS */}
               <div className="flex items-start justify-between pb-5 mb-5 border-b-2 border-neutral-800 gap-4">
-                {/* Logo berwarna khusus canvas invoice */}
                 <div className="space-y-1">
                   <img
                     src="/LOGO%20IKA%20PRINT-05.png"
@@ -587,7 +603,6 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                   />
                 </div>
 
-                {/* Invoice Title & Meta */}
                 <div className="text-right space-y-1 shrink-0">
                   <div className="inline-block bg-neutral-950 text-white px-4 py-1.5 rounded-md font-black text-base tracking-wider uppercase">
                     FAKTUR PENJUALAN
@@ -615,6 +630,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                       <th className="py-2.5 px-3 text-right">Subtotal</th>
                     </tr>
                   </thead>
+
                   <tbody className="divide-y divide-neutral-200 text-neutral-800 font-normal">
                     {invoice.items.length === 0 ? (
                       <tr>
@@ -625,17 +641,20 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                     ) : (
                       invoice.items.map((item, idx) => {
                         const isEven = idx % 2 === 1;
+
                         const fixedBannerSize = detectFixedStandingBannerSize(
                           item.name,
                           item.fixedSizeLabel,
                           item.isFixedSizeProduct
                         );
+
                         const isOutdoorBanner =
                           !fixedBannerSize &&
                           (item.category === 'Outdoor' ||
                             item.name.toLowerCase().includes('banner') ||
                             item.name.toLowerCase().includes('spanduk') ||
                             item.name.toLowerCase().includes('baliho'));
+
                         const hasSub1m =
                           isOutdoorBanner &&
                           item.widthMeter &&
@@ -663,6 +682,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                             >
                               {idx + 1}
                             </td>
+
                             <td
                               className={`border-r border-neutral-200 ${
                                 isUltraCompact
@@ -680,7 +700,6 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                                 {item.name}
                               </div>
 
-                              {/* FIXED STANDING BANNER / INDOOR ROLL / OUTDOOR DISPLAY */}
                               {fixedBannerSize ? (
                                 <div
                                   className={`text-amber-900 font-mono mt-0.5 ${
@@ -702,7 +721,11 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                                     <Lock className="w-2.5 h-2.5 text-amber-700" />
                                     Ukuran Fix: {fixedCm} cm
                                   </span>
-                                  <span>&times; Panjang Variabel: <strong>{varCm} cm ({varMeter} m lari)</strong></span>
+
+                                  <span>
+                                    &times; Panjang Variabel: <strong>{varCm} cm ({varMeter} m lari)</strong>
+                                  </span>
+
                                   <span className="text-amber-800 block text-[9.5px] font-sans font-semibold mt-0.5">
                                     &bull; Harga otomatis mengikuti sisi variabel {varCm} cm ({varMeter} m) &times; {formatRupiah(item.unitPrice)}
                                   </span>
@@ -716,12 +739,15 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                                   }`}
                                 >
                                   Ukuran: {item.widthMeter} &times; {item.heightMeter} m
+
                                   {hasSub1m ? (
                                     <span className="text-amber-800 font-semibold">
                                       {' '}(Dihitung minim: {Math.max(1, item.widthMeter)} &times; {Math.max(1, item.heightMeter)} m = {Math.max(1, item.widthMeter) * Math.max(1, item.heightMeter)} m&sup2;)
                                     </span>
                                   ) : (
-                                    <span> ({Math.round(item.widthMeter * item.heightMeter * 100) / 100} m&sup2;)</span>
+                                    <span>
+                                      {' '}({Math.round(item.widthMeter * item.heightMeter * 100) / 100} m&sup2;)
+                                    </span>
                                   )}
                                 </div>
                               ) : null}
@@ -748,6 +774,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                                 </div>
                               )}
                             </td>
+
                             <td
                               className={`text-center font-mono text-neutral-600 border-r border-neutral-200 ${
                                 isUltraCompact
@@ -759,6 +786,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                             >
                               {item.printMode || '-'}
                             </td>
+
                             <td
                               className={`text-right font-mono font-bold text-neutral-950 border-r border-neutral-200 whitespace-nowrap ${
                                 isUltraCompact
@@ -773,6 +801,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                                 {item.unit}
                               </span>
                             </td>
+
                             <td
                               className={`text-right font-mono text-neutral-700 border-r border-neutral-200 whitespace-nowrap ${
                                 isUltraCompact
@@ -784,6 +813,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                             >
                               {formatRupiah(item.unitPrice)}
                             </td>
+
                             <td
                               className={`text-right font-mono font-bold text-neutral-950 whitespace-nowrap ${
                                 isUltraCompact
@@ -807,7 +837,9 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
               {anyIndoorFixedRoll && (
                 <div className="mb-3 px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-[10.5px] text-amber-900 font-semibold flex items-center gap-1.5">
                   <span className="font-bold">Ketentuan Cetak Roll Fix (Indoor / DTF):</span>
-                  <span>Sisi lebar roll bersifat tetap (120 cm / 100 cm / 35 cm). Perhitungan harga secara otomatis mengikuti panjang sisi variabel yang dicetak.</span>
+                  <span>
+                    Sisi lebar roll bersifat tetap (120 cm / 100 cm / 35 cm). Perhitungan harga secara otomatis mengikuti panjang sisi variabel yang dicetak.
+                  </span>
                 </div>
               )}
 
@@ -826,7 +858,6 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
               >
                 {/* Left Column: Bank Details & Notes */}
                 <div className={isUltraCompact ? 'space-y-1.5' : isCompact ? 'space-y-2' : 'space-y-3'}>
-                  {/* Kotak Pembayaran Ika Print */}
                   <div
                     className={`rounded-xl bg-blue-50/80 border border-blue-200/90 text-neutral-900 ${
                       isUltraCompact
@@ -845,7 +876,9 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                         >
                           PEMBAYARAN IKA PRINT
                         </span>
+
                         <span className="text-blue-400 font-bold">&bull;</span>
+
                         <span
                           className={`text-blue-950 font-bold leading-tight ${
                             isUltraCompact ? 'text-[9px]' : isCompact ? 'text-[9.5px]' : 'text-[10.5px]'
@@ -856,9 +889,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                       </div>
                     </div>
 
-                    {/* 4 Kolom Bank */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-0.5">
-                      {/* Bank 1: BNI */}
                       <div
                         className={`bg-white/95 rounded-lg border border-blue-100/90 flex flex-col justify-center text-center ${
                           isUltraCompact ? 'p-1' : isCompact ? 'p-1.5' : 'p-2'
@@ -871,6 +902,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                         >
                           BNI
                         </span>
+
                         <strong
                           className={`font-mono font-black text-neutral-900 tracking-tight leading-tight mt-0.5 ${
                             isUltraCompact ? 'text-[9.5px]' : isCompact ? 'text-[10px]' : 'text-[11px]'
@@ -880,7 +912,6 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                         </strong>
                       </div>
 
-                      {/* Bank 2: BRI */}
                       <div
                         className={`bg-white/95 rounded-lg border border-blue-100/90 flex flex-col justify-center text-center ${
                           isUltraCompact ? 'p-1' : isCompact ? 'p-1.5' : 'p-2'
@@ -893,6 +924,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                         >
                           BRI
                         </span>
+
                         <strong
                           className={`font-mono font-black text-neutral-900 tracking-tight leading-tight mt-0.5 ${
                             isUltraCompact ? 'text-[8.5px]' : isCompact ? 'text-[9.5px]' : 'text-[10px]'
@@ -902,7 +934,6 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                         </strong>
                       </div>
 
-                      {/* Bank 3: BCA */}
                       <div
                         className={`bg-white/95 rounded-lg border border-blue-100/90 flex flex-col justify-center text-center ${
                           isUltraCompact ? 'p-1' : isCompact ? 'p-1.5' : 'p-2'
@@ -915,6 +946,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                         >
                           BCA
                         </span>
+
                         <strong
                           className={`font-mono font-black text-neutral-900 tracking-tight leading-tight mt-0.5 ${
                             isUltraCompact ? 'text-[9.5px]' : isCompact ? 'text-[10px]' : 'text-[11px]'
@@ -924,7 +956,6 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                         </strong>
                       </div>
 
-                      {/* Bank 4: MANDIRI */}
                       <div
                         className={`bg-white/95 rounded-lg border border-blue-100/90 flex flex-col justify-center text-center ${
                           isUltraCompact ? 'p-1' : isCompact ? 'p-1.5' : 'p-2'
@@ -937,6 +968,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                         >
                           MANDIRI
                         </span>
+
                         <strong
                           className={`font-mono font-black text-neutral-900 tracking-tight leading-tight mt-0.5 ${
                             isUltraCompact ? 'text-[9.5px]' : isCompact ? 'text-[10px]' : 'text-[11px]'
@@ -948,7 +980,6 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                     </div>
                   </div>
 
-                  {/* Catatan Tambahan untuk Pelanggan */}
                   {invoice.notes && (
                     <div
                       className={`rounded-xl bg-amber-50/80 border border-amber-300/80 shadow-2xs ${
@@ -1001,13 +1032,13 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                     </div>
                   )}
 
-                  {/* Grand Total */}
                   <div
                     className={`flex justify-between items-center pt-2 mt-1 border-t-2 border-neutral-800 font-black text-neutral-950 ${
                       isUltraCompact ? 'text-xs' : 'text-sm'
                     }`}
                   >
                     <span className="uppercase tracking-wider">TOTAL TAGIHAN:</span>
+
                     <span
                       className={`font-mono text-red-600 font-black ${
                         isUltraCompact ? 'text-base' : isCompact ? 'text-lg' : 'text-lg sm:text-xl'
@@ -1030,6 +1061,7 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
                 <span>
                   Ketentuan: {invoice.terms || 'Barang yang sudah dicetak tidak dapat dibatalkan.'}
                 </span>
+
                 <span className="font-mono text-neutral-400">
                   Dicetak via Ika Print &bull; {new Date().toLocaleDateString('id-ID')}
                 </span>
@@ -1045,9 +1077,17 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
         >
           <div className="pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-900/85 text-neutral-200 backdrop-blur-xs border border-neutral-700/80 text-[10px] font-medium shadow-md">
             <Keyboard className="w-3 h-3 text-red-400 shrink-0" />
+
             <span className="hidden sm:inline">
-              <strong>Shortcut Zoom:</strong> Scroll Mouse / Pinch &bull; <kbd className="px-1 py-0.2 bg-neutral-800 rounded border border-neutral-600 font-mono">+</kbd> / <kbd className="px-1 py-0.2 bg-neutral-800 rounded border border-neutral-600 font-mono">-</kbd> &bull; <kbd className="px-1 py-0.2 bg-neutral-800 rounded border border-neutral-600 font-mono">0</kbd> (Fit) &bull; Klik 2x Canvas
+              <strong>Shortcut Zoom:</strong> Scroll Mouse / Pinch &bull;{' '}
+              <kbd className="px-1 py-0.2 bg-neutral-800 rounded border border-neutral-600 font-mono">+</kbd>{' '}
+              /{' '}
+              <kbd className="px-1 py-0.2 bg-neutral-800 rounded border border-neutral-600 font-mono">-</kbd>{' '}
+              &bull;{' '}
+              <kbd className="px-1 py-0.2 bg-neutral-800 rounded border border-neutral-600 font-mono">0</kbd>{' '}
+              (Fit) &bull; Klik 2x Canvas
             </span>
+
             <span className="sm:hidden">Scroll / Pinch Zoom &bull; Klik 2x Reset</span>
           </div>
 
@@ -1070,19 +1110,26 @@ export const InvoiceSheetPreview: React.FC<InvoiceSheetPreviewProps> = ({
             <div className="font-extrabold text-red-400 uppercase tracking-wider text-[10px]">
               Daftar Shortcut Zoom Pratinjau Faktur
             </div>
+
             <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10.5px]">
               <span className="text-neutral-400">Scroll Mouse / Pinch:</span>
               <span className="font-mono font-bold">Zoom Mulus</span>
+
               <span className="text-neutral-400">Ctrl + (+) / (+):</span>
               <span className="font-mono font-bold">Zoom In</span>
+
               <span className="text-neutral-400">Ctrl + (-) / (-):</span>
               <span className="font-mono font-bold">Zoom Out</span>
+
               <span className="text-neutral-400">Ctrl + 0 / (F):</span>
               <span className="font-mono font-bold">Fit Halaman</span>
+
               <span className="text-neutral-400">Tombol (W):</span>
               <span className="font-mono font-bold">Fit Lebar</span>
+
               <span className="text-neutral-400">Klik 2x Canvas:</span>
               <span className="font-mono font-bold">Toggle 100% / Fit</span>
+
               <span className="text-neutral-400">Klik &amp; Tahan:</span>
               <span className="font-mono font-bold">Geser Posisi (Pan)</span>
             </div>
