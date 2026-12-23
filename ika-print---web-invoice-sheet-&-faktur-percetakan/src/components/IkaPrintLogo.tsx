@@ -10,13 +10,12 @@ interface IkaPrintLogoProps {
 
 export const IkaPrintLogo: React.FC<IkaPrintLogoProps> = ({
   className = 'h-11 w-auto',
-  showTagline = true,
 }) => {
   return (
     <div className={`flex items-center select-none shrink-0 ${className}`}>
       <img
-        src="/ika-print-logo.png"
-        alt="Ika Print - Print Invoice Solution"
+        src="/LOGO%20IKA%20PRINT-05.png"
+        alt="Ika Print"
         className="h-full w-auto max-h-14 object-contain"
         loading="eager"
       />
